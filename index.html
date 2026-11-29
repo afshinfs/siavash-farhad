@@ -32,7 +32,8 @@ study-area-map > canvas:not([hidden]){position:absolute;inset:0;width:100%;heigh
 .range-ticks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}.map-legend{font:500 12px/1.55 system-ui;color:#294b42;margin:8px 0;align-items:center}
 .map-legend i,.hazard-swatch{width:14px;height:14px;border:1px solid #64766c;vertical-align:middle}.ee-layout #ee-map{height:clamp(330px,48vh,500px)}
 #study-report-outputs fieldset{border:1px solid #d4dfd6;border-radius:8px;margin:14px 0;padding:12px 16px}
-#study-report-outputs label{display:flex;flex-direction:row;align-items:center;font-size:.9rem;margin:5px 0}
+#study-report-outputs legend{color:#204d48;font-size:.82rem;font-weight:650}
+#study-report-outputs label{flex-direction:row;align-items:center;line-height:1.6;margin:5px 0}
 #study-report-outputs input{width:auto}
 .file-clear-button{align-self:center}
 #ml-stack-selected-files{grid-column:1/-1}
@@ -498,10 +499,12 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
   <div id="risk-maps" class="hazard-maps output-stack wide-map"></div>
   <details id="risk-optional" hidden><summary>Show risk indices, vulnerability and exposure</summary><div id="risk-other-maps" class="hazard-maps risk-layer-grid"></div></details></section>
 <section class="panel terrain-panel" id="study-report-panel" aria-labelledby="study-report-title">
-  <p class="eyebrow">STEP 09</p>
-  <h2 id="study-report-title">Study area report</h2>
-  <p>Choose completed map outputs from this session. The report clips them to the rectangle applied in Step 01.</p>
-  <p><a href="#ee-title">Go to study area</a></p>
+  <div class="panel-heading"><div>
+    <p class="eyebrow">STEP 09</p>
+    <h2 id="study-report-title">Study area report</h2>
+  </div></div>
+  <p class="ee-help">Choose completed map outputs from this session. The report clips them to the rectangle applied in Step 01.</p>
+  <p class="ee-help"><a href="#ee-title">Go to study area</a></p>
   <form id="study-report-form">
     <div class="ee-fields"><label>Report title<input id="study-report-title-input" type="text" value="Flood hazard and risk report" maxlength="100"></label></div>
     <p class="ee-help" id="study-report-place"></p>
@@ -511,7 +514,7 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
     </div>
     <div id="study-report-outputs"></div>
     <button id="study-report-run" type="submit" disabled>Download PDF</button>
-    <p id="study-report-status" role="status" aria-live="polite"></p>
+    <p class="ee-help" id="study-report-status" role="status" aria-live="polite"></p>
   </form>
 </section>
   <nav class="step-pager" aria-label="Adjacent workflow steps"><a id="step-prev"></a><a id="step-next"></a></nav>
