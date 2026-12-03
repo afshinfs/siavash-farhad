@@ -43,10 +43,13 @@ header .overview-nav a{text-decoration:none;padding:10px 15px;border:1px solid t
 header .overview-nav a[aria-current="page"]{font-weight:700;border-color:#175c4e}
 header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decoration:none}
 
-.shared-workspace,.shared-map-view{min-width:0}
-.shared-workspace .ee-layout{grid-template-columns:1fr}
+.shared-map-view{min-width:0}
+.workflow-layout .workflow-tabs{position:static}
+.workflow-content .ee-layout{grid-template-columns:1fr}
+.workflow-content>.panel{margin-inline:0}
+.workflow-content>.panel:nth-child(1 of .panel:not([hidden])){margin-top:0}
 
-.shared-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,215px);gap:12px;align-items:start;margin-bottom:22px}
+.shared-map-layout{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,215px);gap:12px;align-items:start;margin-bottom:22px}
 .shared-map-layout #ee-map{height:clamp(400px,58vh,700px);min-width:0;isolation:isolate}
 #shared-layers{margin:0;padding:12px;background:#fff;border:1px solid #d8e4dc;border-radius:8px}
 #shared-layers>summary{font-size:14px;font-weight:700}
@@ -68,11 +71,6 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
   #shared-layers:not([open]){justify-self:stretch}
   .shared-map-layout #ee-map{height:clamp(300px,48vh,470px)}
   #shared-layer-list{max-height:260px}
-}
-@media(min-width:901px) and (min-height:760px){
-  .shared-map-layout #ee-map{height:clamp(340px,48vh,660px)}
-  #shared-layer-list{max-height:clamp(280px,44vh,620px)}
-  .shared-workspace .workflow-content{max-height:clamp(250px,34vh,480px);overflow:auto;overscroll-behavior:contain}
 }
 </style>
 </head>
@@ -128,17 +126,6 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
 <div class="workflow-layout" hidden>
 
 <nav class="workflow-tabs" aria-label="WebGIS workflow"><a href="#engine-panel"><span>00</span>Browser checks</a><a href="#ee-title"><span>01</span>Study area &amp; elevation</a><a href="#terrain-title"><span>02</span>Terrain &amp; hydrology</a><a href="#linear-title"><span>03</span>Predictors &amp; exposure</a><a href="#flood-title"><span>04</span>GloFAS reference depths</a><a href="#ml-stack-title"><span>05</span>Flood-depth models</a><a href="#weakline-panel"><span>06</span>Weakline scenarios</a><a href="#hazard-panel"><span>07</span>Flood hazard maps</a><a href="#risk-panel"><span>08</span>Flood risk maps</a><a href="#study-report-panel"><span>09</span>Study area report</a></nav>
-<div class="shared-workspace">
-  <div class="shared-map-layout">
-    <div class="shared-map-view">
-    <div id="ee-map" role="region" aria-label="Interactive study area and results map"></div>
-    <div id="shared-draw-controls" class="actions ee-map-actions" hidden><button id="ee-draw" class="secondary">Draw rectangle</button><button id="ee-preset" class="secondary">Poldokhtar example</button><button id="ee-aqqala" class="secondary">Aqqala example</button></div>
-    </div>
-    <details id="shared-layers" open>
-      <summary>Layers</summary>
-      <div id="shared-layer-list"></div>
-    </details>
-  </div>
 <div class="workflow-content">
 <section class="panel engine-panel" id="engine-panel" aria-labelledby="run-title"><div class="panel-heading"><div><p class="eyebrow">STEP 00</p>
   <h2 id="run-title">Browser checks</h2><details class="context-help"><summary aria-label="About Browser checks" title="About Browser checks">i</summary><div class="help-body"><p>Python + WebAssembly · separate background worker</p><p class="notice">Run this check first to verify that your browser can process a small synthetic dataset. The first run downloads the Python runtime and scientific packages from jsDelivr and may take several minutes. No sign-in or data upload is required.</p></div></details></div><span id="status" role="status" aria-live="polite">Ready to test</span></div>
@@ -568,7 +555,18 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
   </form>
 </section>
   <nav class="step-pager" aria-label="Adjacent workflow steps"><a id="step-prev"></a><a id="step-next"></a></nav>
-</div></div></div></main><script type="module">
+</div>
+  <div class="shared-map-layout">
+    <div class="shared-map-view">
+    <div id="ee-map" role="region" aria-label="Interactive study area and results map"></div>
+    <div id="shared-draw-controls" class="actions ee-map-actions" hidden><button id="ee-draw" class="secondary">Draw rectangle</button><button id="ee-preset" class="secondary">Poldokhtar example</button><button id="ee-aqqala" class="secondary">Aqqala example</button></div>
+    </div>
+    <details id="shared-layers" open>
+      <summary>Layers</summary>
+      <div id="shared-layer-list"></div>
+    </details>
+  </div>
+</div></main><script type="module">
 const groups = [
   ['run-title'], ['ee-title'], ['terrain-title','hydro-title'], ['linear-title','sat-title','exp-title'],
   ['flood-title'], ['ml-stack-title'], ['weakline-title'], ['hazard-title'], ['risk-title'], ['study-report-title'],
@@ -589,11 +587,6 @@ function showWorkflow() {
   const target = document.getElementById(location.hash.slice(1));
   const matching = groups.findIndex(group => group.some(panel => target && panel.contains(target)));
   const selected = matching < 0 ? 0 : matching;
-  const controls = document.querySelector('.workflow-content');
-  if (controls.dataset.step !== String(selected)) {
-    controls.scrollTop = 0;
-    controls.dataset.step = String(selected);
-  }
   document.getElementById('shared-draw-controls').hidden = selected !== 1 || showOverview;
   groups.forEach((panels, i) => {
     panels.forEach(panel => { panel.hidden = i !== selected; });
