@@ -45,7 +45,7 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
 
 .shared-workspace,.shared-map-view{min-width:0}
 .shared-workspace .ee-layout{grid-template-columns:1fr}
-@media(min-width:901px){.shared-map-layout{position:sticky;top:0;z-index:2;padding:8px 0;background:#f3f6f3}}
+
 .shared-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,215px);gap:12px;align-items:start;margin-bottom:22px}
 .shared-map-layout #ee-map{height:clamp(400px,58vh,700px);min-width:0;isolation:isolate}
 #shared-layers{margin:0;padding:12px;background:#fff;border:1px solid #d8e4dc;border-radius:8px}
@@ -68,6 +68,11 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
   #shared-layers:not([open]){justify-self:stretch}
   .shared-map-layout #ee-map{height:clamp(300px,48vh,470px)}
   #shared-layer-list{max-height:260px}
+}
+@media(min-width:901px) and (min-height:760px){
+  .shared-map-layout #ee-map{height:clamp(340px,48vh,660px)}
+  #shared-layer-list{max-height:clamp(280px,44vh,620px)}
+  .shared-workspace .workflow-content{max-height:clamp(250px,34vh,480px);overflow:auto;overscroll-behavior:contain}
 }
 </style>
 </head>
@@ -584,6 +589,11 @@ function showWorkflow() {
   const target = document.getElementById(location.hash.slice(1));
   const matching = groups.findIndex(group => group.some(panel => target && panel.contains(target)));
   const selected = matching < 0 ? 0 : matching;
+  const controls = document.querySelector('.workflow-content');
+  if (controls.dataset.step !== String(selected)) {
+    controls.scrollTop = 0;
+    controls.dataset.step = String(selected);
+  }
   document.getElementById('shared-draw-controls').hidden = selected !== 1 || showOverview;
   groups.forEach((panels, i) => {
     panels.forEach(panel => { panel.hidden = i !== selected; });
