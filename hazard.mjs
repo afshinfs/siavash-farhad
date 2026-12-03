@@ -212,10 +212,12 @@ export function createHazardPanel({ element, readInputs, readScenarios, readRive
   const fromHex = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   function read() {
     const inputs = readInputs();
-    const predicted = field('source').value === 'trained';
-    const closure = readScenarios();
-    const available = closure?.predicted === predicted ? closure : null;
-    return { ...inputs, predicted, available, depths: predicted ? inputs.trainedDepths : inputs.referenceDepths };
+    const available = readScenarios();
+    const scenarios = field('mode').value !== 'baseline' && available && Object.keys(available.worst).length
+      ? available : null;
+    const predicted = scenarios ? scenarios.predicted : field('source').value === 'trained';
+    const depths = scenarios?.depths ?? (predicted ? inputs.trainedDepths : inputs.referenceDepths);
+    return { ...inputs, predicted, available, scenarios, depths };
   }
   function refresh() {
     const { dem, depths, slope, manning, available } = read();
@@ -226,15 +228,15 @@ export function createHazardPanel({ element, readInputs, readScenarios, readRive
     field('ready').textContent = need;
     const hasScenarios = Boolean(available && Object.keys(available.worst).length);
     field('closure-note').textContent = hasScenarios
-      ? 'Completed weakline scenarios are available for this depth source.'
-      : 'Run the search under Weakline scenarios with this depth source to enable Weaklines and Worst-case.';
+      ? 'Weak Lines and Worst Case use the depth sources recorded by the weakline search.'
+      : 'Run the search under Weakline scenarios to enable Weak Lines and Worst Case.';
     for (const option of field('mode').options) {
       option.disabled = option.value !== 'baseline' && !hasScenarios;
     }
     if (!hasScenarios) field('mode').value = 'baseline';
     field('mode').disabled = Boolean(active);
     field('basis').disabled = Boolean(active);
-    field('source').disabled = Boolean(active);
+    field('source').disabled = Boolean(active) || field('mode').value !== 'baseline';
     field('clean').disabled = Boolean(active);
     field('run').disabled = Boolean(active) || Boolean(need);
     field('cancel').disabled = !active;
@@ -368,10 +370,9 @@ export function createHazardPanel({ element, readInputs, readScenarios, readRive
   field('optional').addEventListener('toggle',refreshOptionalLayers);
   field('run').addEventListener('click', async () => {
     if (field('run').disabled) return;
-    const { dem, slope, manning, depths, predicted, available, referenceDepths } = read();
+    const { dem, slope, manning, depths, predicted, scenarios, referenceDepths } = read();
     const mode = field('mode').value;
     const basis = field('basis').value;
-    const scenarios = mode === 'baseline' ? null : available;
     const clean = field('clean').checked;
     invalidate();
     const job = { controller: new AbortController(), worker: null };
@@ -395,7 +396,9 @@ export function createHazardPanel({ element, readInputs, readScenarios, readRive
       if (active !== job) return;
       result = { products, rivers: readRivers(), report: {
         schemaVersion: 1, stage: 'SIAVASH flood hazard', mode, periods, grid: prepared.grid, demSHA256: prepared.sourceSHA256,
-        depthSource: predicted ? 'XGBoost predictions' : 'GloFAS reference depths',
+        depthSource: scenarios && predicted ? 'XGBoost where available; GloFAS fallback'
+          : predicted ? 'XGBoost predictions' : 'GloFAS reference depths',
+        depthSourceByPeriod: scenarios?.report.depthSourceByPeriod ?? null,
         champion,
         scenarios: scenarios?.report.periods.map(({ period, winner, tested }) => ({ period, winner, tested })) ?? null,
         rankingMetric: scenarios?.report.metric ?? null,

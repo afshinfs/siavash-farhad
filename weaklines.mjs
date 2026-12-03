@@ -237,23 +237,28 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
 
   function sourceInputs() {
     const inputs = readInputs();
-    const predicted = field('source').value === 'trained';
+    const hybrid = field('source').value === 'hybrid';
+    const depthSources = Object.fromEntries(periods.map(period => [
+      period, hybrid && inputs.trainedDepths?.[period] ? 'XGBoost' : 'GloFAS',
+    ]));
+    const depths = Object.fromEntries(periods.map(period => [
+      period, depthSources[period] === 'XGBoost' ? inputs.trainedDepths[period] : inputs.referenceDepths?.[period],
+    ]));
     const method = field('method').value;
     const localDepth25 = field('depth25').files[0];
     return {
-      ...inputs, method, predicted,
+      ...inputs, method, depths, depthSources, predicted: Object.values(depthSources).includes('XGBoost'),
       reference: method === 'depth25' ? localDepth25 ?? inputs.fittedDepth25 : inputs.riverDistance,
       referenceSource: method === 'depth25'
         ? (localDepth25 ? 'Local 25-year depth GeoTIFF' : 'GloFAS Gumbel interpolation') : 'River distance',
-      depths: predicted ? inputs.trainedDepths : inputs.referenceDepths,
     };
   }
   function refresh() {
-    const { dem, method, reference, depths, terrain } = sourceInputs();
+    const { dem, method, reference, referenceDepths, terrain } = sourceInputs();
     const waiting = !dem ? 'Provide a DEM under Study area or Depth models.'
       : !reference ? method === 'depth25' ? 'Enable the Gumbel fit under GloFAS reference depths, or choose an aligned 25-year GeoTIFF here.'
         : 'Calculate river distance under Predictors or open an aligned river_distance GeoTIFF under Depth models.'
-      : !periods.every(period => depths?.[period]) ? 'Provide all four depth rasters for the selected source.'
+      : !periods.every(period => referenceDepths?.[period]) ? 'Provide all four GloFAS depth rasters for screening.'
       : '';
     const selectedCandidates = result?.candidates.filter(candidate => selected.has(candidate.id)) ?? [];
     const period = Number(field('period').value);
@@ -294,22 +299,42 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     field('exports').replaceChildren();
     field('comparison').hidden = true;
   }
-  function invalidate() {
+  function clearScenarios() {
     active?.controller.abort();
     active?.worker?.terminate();
     active = null;
-    result = null;
     batchOutput = null;
     field('view-map').replaceChildren();
     field('batch-results').hidden = true;
     field('batch-status').textContent = '';
-    onClosureChange?.();
-    selected.clear();
     clearComparison();
+    onClosureChange?.();
+  }
+  function invalidate() {
+    clearScenarios();
+    result = null;
+    selected.clear();
     field('results').hidden = true;
+    field('scenario').hidden = true;
     delete field('map').exportFeatures;
     status('');
     queueMicrotask(refresh);
+  }
+  function inputsChanged() {
+    if (!result) {
+      invalidate();
+      return;
+    }
+    const current = sourceInputs();
+    const original = result.screeningInputs;
+    if (current.dem !== original.dem || current.reference !== original.reference ||
+        periods.some(period => current.referenceDepths?.[period] !== original.referenceDepths[period])) {
+      invalidate();
+      return;
+    }
+    clearScenarios();
+    status('');
+    refresh();
   }
   function download(data, filename, type = 'application/json') {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type }));
@@ -369,9 +394,9 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     view.selectFeature = feature => toggle(feature.id);
   }
   field('run').addEventListener('click', async () => {
-    const { dem, reference, referenceSource, depths, method, predicted } = sourceInputs();
+    const { dem, reference, referenceSource, referenceDepths, method } = sourceInputs();
     const settings = {
-      method, depthSource: predicted ? 'XGBoost predictions' : 'GloFAS reference depths',
+      method, depthSource: 'GloFAS reference depths',
       bufferM: method === 'river' ? field('buffer').valueAsNumber : null,
       referenceDepthThresholdM: method === 'depth25' ? field('footprint-threshold').valueAsNumber : null,
       referenceSource,
@@ -386,10 +411,10 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     }
     invalidate();
     status('Screening the four return periods…');
-    const output = await runWorker('screenWeaklines', dem, { settings, reference, depthByPeriod: depths });
+    const output = await runWorker('screenWeaklines', dem, { settings, reference, depthByPeriod: referenceDepths });
     if (!output) return;
     const { features, coverage, candidates, prepared } = output;
-    result = { features, candidates, report: {
+    result = { features, candidates, screeningInputs: { dem, reference, referenceDepths }, report: {
       schemaVersion: 1, stage: 'Weakline candidate screening', settings, coverage,
       grid: prepared.grid, demSHA256: prepared.sourceSHA256,
       candidateRule: 'Internal raster-corridor edges with depth above the threshold on either adjoining cell. Assign each edge to its first detected return period and group connected edges within that period.',
@@ -417,7 +442,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
   field('closure').addEventListener('click', async () => {
     if (field('closure').disabled) return;
     clearComparison();
-    const { dem, terrain, depths, riverDistance } = sourceInputs();
+    const { dem, terrain, depths, depthSources, riverDistance } = sourceInputs();
     const period = Number(field('period').value);
     const ids = [...selected].sort((a, b) => a - b);
     const candidates = result.candidates.filter(candidate => selected.has(candidate.id));
@@ -429,7 +454,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     if (!output) return;
     const { metrics, rasters, cap } = output;
     comparison = { ...result.report, stage: 'Weakline closure comparison',
-      periodYears: period, candidateIds: ids, depthCapM: cap,
+      periodYears: period, candidateIds: ids, depthCapM: cap, closureDepthSource: depthSources[period],
       routingMethod: 'Paired D8 priority flood on water-surface elevation',
       outlets: riverDistance ? 'Valid-domain edges and zero-distance river cells' : 'Valid-domain edges',
       barrierRule: 'Raise both cells adjoining the selected raster edges. Exclude these cells from both comparison outputs.',
@@ -466,7 +491,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
   });
   field('batch').addEventListener('click', async () => {
     if (field('batch').disabled) return;
-    const { dem, terrain, depths, riverDistance, population, predicted } = sourceInputs();
+    const { dem, terrain, depths, depthSources, riverDistance, population, predicted } = sourceInputs();
     const exhaustive = field('search').value === 'all';
     status('');
     field('batch-status').textContent = 'Preparing the scenario search…';
@@ -474,15 +499,15 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
       terrain, depths, riverDistance, population, candidates: result.candidates, periods, exhaustive,
     });
     if (!output) return;
-    batchOutput = { ...output, predicted, demSHA256: output.prepared.sourceSHA256,
+    batchOutput = { ...output, depths, predicted, demSHA256: output.prepared.sourceSHA256,
       report: { ...output.report, method: exhaustive ? 'All open and closed combinations' : 'Faster search',
-        selection: 'Highest-scoring tested closure per return period',
+        selection: 'Highest-scoring tested closure per return period', depthSourceByPeriod: depthSources,
         screening: result.report } };
     field('batch-metric').textContent = 'Ranking uses ' + batchOutput.report.metric +
       '. Closed weakline cells have zero depth in each closure scenario.';
     field('batch-rows').replaceChildren(...batchOutput.report.periods.map(row => {
       const tr = document.createElement('tr');
-      for (const value of [row.period, row.eligible.length, row.totalPossible, row.tested,
+      for (const value of [row.period, depthSources[row.period], row.eligible.length, row.totalPossible, row.tested,
         row.winner?.closed.join(', ') ?? 'No eligible closure', row.winner?.score.toPrecision(6) ?? '—']) {
         tr.insertCell().textContent = value;
       }
@@ -541,7 +566,12 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
   });
   field('toggle').addEventListener('click', () => toggle(Number(field('candidate').value)));
   field('period').addEventListener('change', () => { clearComparison(); status(''); refresh(); });
-  for (const name of ['method', 'source', 'depth25', 'footprint-threshold', 'buffer', 'threshold', 'minimum']) {
+  field('source').addEventListener('change', () => {
+    clearScenarios();
+    status('');
+    refresh();
+  });
+  for (const name of ['method', 'depth25', 'footprint-threshold', 'buffer', 'threshold', 'minimum']) {
     field(name).addEventListener('change', invalidate);
   }
   function cancelProcessing() {
@@ -562,5 +592,5 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
   });
   field('report').addEventListener('click', () => { if (result) download(result.report, 'siavash-weakline-screening.json'); });
   field('closure-report').addEventListener('click', () => { if (comparison) download(comparison, 'siavash-weakline-closure.json'); });
-  return { invalidate, refresh, getScenarios: () => batchOutput };
+  return { invalidate, inputsChanged, refresh, getScenarios: () => batchOutput };
 }

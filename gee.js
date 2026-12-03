@@ -4,9 +4,9 @@ import { createStudyReport, weaklineOutput, rasterPreviewOutput } from './study-
 import { exportMapImage, mapLegend } from './map-export.mjs?v=legend-columns';
 import { createRiskPanel } from './risk.mjs?v=shared-map';
 import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=shared-map';
-import { createHazardPanel } from './hazard.mjs?v=shared-map';
+import { createHazardPanel } from './hazard.mjs?v=hybrid-closures';
 import { createMLStackPanel } from './ml-stack.mjs?v=session-controls';
-import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=scenario-winner';
+import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=hybrid-closures';
 import { createFloodDepthPanel } from './flood-depth.mjs?v=shared-map';
 
 // Pure request and validation logic; also included in the deployed gee.js bundle.
@@ -2617,7 +2617,7 @@ function createExposurePanel({ element, readConnection, onPopulationChange, onEx
 const exposurePanel = createExposurePanel({
   element: el,
   onExposureChange: () => queueMicrotask(() => riskPanel.reset()),
-  onPopulationChange: () => queueMicrotask(() => weaklinePanel.invalidate()),
+  onPopulationChange: () => queueMicrotask(() => weaklinePanel.inputsChanged()),
   readConnection: () => ({
     project: el('ee-project').value.trim(),
     accessToken: Date.now() < expiresAt ? token : null,
@@ -2659,7 +2659,7 @@ const hazardPanel = createHazardPanel({
 });
 const mlStackPanel = createMLStackPanel({
   element: el,
-  onWeaklineInputsChange: () => { weaklinePanel.invalidate(); hazardPanel.invalidate(); },
+  onWeaklineInputsChange: () => { weaklinePanel.inputsChanged(); hazardPanel.invalidate(); },
   readSession: () => ({
     dem: terrainSource,
     layers: [...terrainProducts, ...hydroProducts, ...linearProducts, ...satProducts, ...floodDepthPanel.getProducts(), ...exposurePanel.getProducts()],
