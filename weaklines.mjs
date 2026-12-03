@@ -475,14 +475,15 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     });
     if (!output) return;
     batchOutput = { ...output, predicted, demSHA256: output.prepared.sourceSHA256,
-      report: { ...output.report, method: exhaustive ? 'All open and closed combinations' : 'Limited combinations',
+      report: { ...output.report, method: exhaustive ? 'All open and closed combinations' : 'Faster search',
+        selection: 'Highest-scoring tested closure per return period',
         screening: result.report } };
     field('batch-metric').textContent = 'Ranking uses ' + batchOutput.report.metric +
       '. Closed weakline cells have zero depth in each closure scenario.';
     field('batch-rows').replaceChildren(...batchOutput.report.periods.map(row => {
       const tr = document.createElement('tr');
       for (const value of [row.period, row.eligible.length, row.totalPossible, row.tested,
-        row.winner?.closed.join(', ') ?? 'Open baseline', row.winner?.score.toPrecision(6) ?? '—']) {
+        row.winner?.closed.join(', ') ?? 'No eligible closure', row.winner?.score.toPrecision(6) ?? '—']) {
         tr.insertCell().textContent = value;
       }
       return tr;
@@ -490,7 +491,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     field('batch-results').hidden = false;
     updateScenarioChoices();
     onClosureChange?.();
-    field('batch-status').textContent = 'Scenario search complete. Use Flood hazard maps to inspect the three modes.';
+    field('batch-status').textContent = 'Scenario search complete. Show the selected depth map here or use Worst case under Flood hazard maps.';
   });
   function updateScenarioChoices() {
     field('view-map').replaceChildren();
@@ -500,7 +501,8 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     choices.replaceChildren(new Option('Open baseline','open'));
     for (const [index,state] of (row?.scenarios ?? []).entries()) {
       const winner = row.winner?.closed.join() === state.closed.join();
-      choices.add(new Option('Close '+state.closed.join(', ')+(winner?' · highest exposure':''),String(index)));
+      choices.add(new Option('Close '+state.closed.join(', ')+(winner?' · highest score':''),String(index)));
+      if (winner) choices.value = String(index);
     }
   }
   field('view-period').addEventListener('change',updateScenarioChoices);

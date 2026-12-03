@@ -6,7 +6,7 @@ import { createRiskPanel } from './risk.mjs?v=shared-map';
 import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=shared-map';
 import { createHazardPanel } from './hazard.mjs?v=shared-map';
 import { createMLStackPanel } from './ml-stack.mjs?v=session-controls';
-import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=shared-map';
+import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=scenario-winner';
 import { createFloodDepthPanel } from './flood-depth.mjs?v=shared-map';
 
 // Pure request and validation logic; also included in the deployed gee.js bundle.
