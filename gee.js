@@ -1,12 +1,13 @@
+import { createSharedMap } from './shared-map.mjs';
 import { setFileClearButton, reflectFileSource } from './file-selection.mjs';
 import { createStudyReport, weaklineOutput, rasterPreviewOutput } from './study-report.mjs?v=legend-columns';
 import { exportMapImage, mapLegend } from './map-export.mjs?v=legend-columns';
-import { createRiskPanel } from './risk.mjs?v=tidy-panels';
-import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=tidy-panels';
-import { createHazardPanel } from './hazard.mjs?v=tidy-panels';
+import { createRiskPanel } from './risk.mjs?v=shared-map';
+import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=shared-map';
+import { createHazardPanel } from './hazard.mjs?v=shared-map';
 import { createMLStackPanel } from './ml-stack.mjs?v=session-controls';
-import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=tidy-panels';
-import { createFloodDepthPanel } from './flood-depth.mjs?v=tidy-panels';
+import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=shared-map';
+import { createFloodDepthPanel } from './flood-depth.mjs?v=shared-map';
 
 // Pure request and validation logic; also included in the deployed gee.js bundle.
 const DATASET = 'USGS/SRTMGL1_003';
@@ -79,7 +80,7 @@ async function fetchDem({project,token,grid,signal,fetchImpl=fetch}) {
 // Controller appended to the pure Earth Engine request module during packaging.
 const el=id=>document.getElementById(id);
 const PRESET={west:47.70,south:33.135,east:47.73,north:33.155};
-let map, rectangle, drawingPreview, drawingAnchor, elevationLayer, selectionStart, drawing=false, selected, grid, token=null, expiresAt=0, connectedClient=null;
+let map, rectangle, drawingPreview, drawingAnchor, selectionStart, drawing=false, selected, grid, token=null, expiresAt=0, connectedClient=null;
 let earthEngineDEM=null;
 let requestController, inspector, demURL, resultReport, session=0, busy=false, pendingAuth=false, inspectionReject=null;
 function message(text,isError=false) {el('ee-message').textContent=text;el('ee-message').className=isError?'ee-message error':'ee-message';}
@@ -89,7 +90,6 @@ function clearResult() {
   if(demURL) URL.revokeObjectURL(demURL);demURL=null;resultReport=null;
   el('ee-dem-download').hidden=true;el('ee-report-download').disabled=true;
   el('ee-result').textContent='No Earth Engine data retrieved yet.';el('ee-preview').replaceChildren();
-  if(elevationLayer&&map){map.removeLayer(elevationLayer);elevationLayer=null;}
 }
 function clearAccess() {pendingAuth=false;token=null;expiresAt=0;connectedClient=null;session++;refresh();}
 function stopRequest() {requestController?.abort();requestController=null;inspector?.terminate();inspector=null;if(inspectionReject){const reject=inspectionReject;inspectionReject=null;reject(new DOMException('Cancelled','AbortError'));}busy=false;refresh();}
@@ -189,12 +189,12 @@ function applyBounds(bounds,{fit=true}={}) {
   const b=validateBounds(bounds);
   if(!window.proj4) throw new Error('Projection library has not loaded. Check your connection and reload.');
   const nextGrid=makeGrid(b,(projection,point)=>window.proj4('EPSG:4326',projection,point));
-  selected=b;grid=nextGrid;clearResult();el('ee-map-key').hidden=false;
+  selected=b;grid=nextGrid;clearResult();
   for(const k of ['west','south','east','north']) el(k).value=Number(b[k].toFixed(6));
   el('ee-area').textContent=`${b.areaKm2.toFixed(2)} km² · ${grid.dimensions.width} × ${grid.dimensions.height} cells · ${grid.crsCode}`;
   if(map) {
     if(rectangle) map.removeLayer(rectangle);
-    rectangle=window.L.rectangle([[b.south,b.west],[b.north,b.east]],{color:'#197361',weight:2,fillOpacity:0.1}).addTo(map);
+    rectangle=window.L.rectangle([[b.south,b.west],[b.north,b.east]],{pane:'study-boundary',color:'#197361',weight:2,fill:false,interactive:false}).addTo(map);
     if(fit)map.fitBounds(rectangle.getBounds(),{padding:[35,35]});
   }
   message('Study area selected. Connect Earth Engine to retrieve its elevation data.');refresh();
@@ -323,12 +323,14 @@ setInterval(()=>{if(token&&Date.now()>=expiresAt&&!busy){clearAccess();el('ee-st
 async function startMap() {
   try {
     await Promise.all([loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','leaflet-sdk'),loadScript('https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js','proj4-sdk')]);
-    window.dispatchEvent(new Event('study-map-libraries-ready'));
-    map=window.L.map('ee-map',{zoomSnap:0.25});
+    map=window.L.map('ee-map',{zoomSnap:0.25,maxZoom:22,scrollWheelZoom:false});
+    const boundaryPane=map.createPane('study-boundary');
+    boundaryPane.style.zIndex='430';
+    boundaryPane.style.pointerEvents='none';
     let firstView=true;
     const resize=new ResizeObserver(()=>{
       if (!el('ee-map').clientWidth || !el('ee-map').clientHeight) return;
-      map.invalidateSize({pan:false});
+      map.invalidateSize({animate:false});
       if(firstView){
         if (!selected) map.fitBounds([[25,44],[40,63.5]],{padding:[10,10]});
         else map.fitBounds(rectangle.getBounds(),{padding:[35,35]});
@@ -336,7 +338,11 @@ async function startMap() {
       }
     });
     resize.observe(el('ee-map'));
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:22,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+    initializeSharedMap();
+    window.addEventListener('hashchange',()=>{
+      if (drawing && el('ee-title').closest('section').hidden) setDrawing(false);
+    });
     map.on('click',event=>{
       if(!drawing||busy)return;
       if(!selectionStart){selectionStart=event.latlng;drawingAnchor=window.L.circleMarker(selectionStart,{radius:4,color:'#b77a18',fillColor:'#fff',fillOpacity:1,weight:2,interactive:false}).addTo(map);updateDrawingPreview(selectionStart);message('Move the pointer to preview; click the opposite corner to finish, or press Escape to cancel.');return;}
@@ -346,7 +352,11 @@ async function startMap() {
     map.on('mousemove',event=>updateDrawingPreview(event.latlng));
     el('ee-area').textContent='Choose an example or draw a study area (up to 25 km²).';
     if (!el('ee-message').classList.contains('error')) message('Zoom in to draw a rectangle, choose an example, or enter coordinates.');
-  }catch(error){message(error.message,true);el('ee-state').textContent='Map unavailable';}
+  }catch(error){
+    message(error.message,true);
+    el('ee-state').textContent='Map unavailable';
+    el('shared-layer-list').textContent='The map could not load. Check your connection and reload.';
+  }
 }
 loadScript('https://accounts.google.com/gsi/client','google-identity-sdk').catch(error=>message('Google sign-in could not load. Check your connection and reload.',true));
 startMap();refresh();
@@ -859,11 +869,11 @@ function linearWorkerMain(computeLinear, retrieveOverpass) {
 
 // Source/result state is shared only with the local Earth Engine controller.
 let linearTimer=null,linearSource=null,linearSourceInfo=null,linearWorker=null,linearEpoch=0,linearReport=null;
-let linearProducts=[],linearURLs=[],linearVectors=null,linearMapLayer=null,linearOSMText=null;
+let linearProducts=[],linearURLs=[],linearVectors=null,linearOSMText=null;
 const linearNames={river_distance:'Distance to rivers',road_distance:'Distance to major roads',river_density:'River density'};
 function linearMessage(text,error=false){el('linear-message').textContent=text;el('linear-message').className=error?'ee-message error':'ee-message';}
 function clearLinearProducts(){mlStackPanel.invalidate();
-  for(const url of linearURLs)URL.revokeObjectURL(url);linearURLs=[];linearProducts=[];linearReport=null;linearVectors=null;el('linear-vectors').disabled=true;if(linearMapLayer&&map)map.removeLayer(linearMapLayer);linearMapLayer=null;el('ee-vector-key').hidden=true;
+  for(const url of linearURLs)URL.revokeObjectURL(url);linearURLs=[];linearProducts=[];linearReport=null;linearVectors=null;el('linear-vectors').disabled=true;
   el('linear-cards').replaceChildren();
   el('linear-report').disabled=true;
 }
@@ -889,7 +899,6 @@ async function runLinear(){
       clearTimeout(timeout);
       if(data.type==='error'){stopLinear();linearMessage(data.message,true);return;}
       linearProducts=data.products;linearReport=data.report;mlStackPanel.invalidate();linearVectors=data.vectors;el('linear-vectors').disabled=false;
-      if(map&&window.L){el('ee-vector-key').hidden=false;linearMapLayer=window.L.geoJSON(linearVectors,{style:f=>({color:f.properties.kind==='river'?'#267ab2':'#b16e28',weight:3,opacity:0.9})}).addTo(map);}
       for(const p of linearProducts){
         const downloadURL=URL.createObjectURL(new Blob([p.tiff],{type:'image/tiff'}));linearURLs.push(downloadURL);
         appendRasterCard(el('linear-cards'), p, {
@@ -2681,13 +2690,15 @@ for (const [id,setSource] of [
 setFileClearButton(el('linear-osm-file'), useLiveOSM);
 setFileClearButton(el('weakline-depth25'), () => el('weakline-depth25').dispatchEvent(new Event('change')));
 
-const reportGroups = [
+const mapGroups = [
   ['01','Study area and elevation',['ee-title']],
   ['02','Terrain and hydrology',['terrain-title','hydro-title']],
   ['03','Predictors and exposure',['linear-title','sat-title','exp-title']],
   ['04','GloFAS reference depths',['flood-title']],
   ['05','Flood-depth models',['ml-stack-title']],
   ['06','Weakline scenarios',['weakline-title']],
+  ['07','Flood hazard maps',['hazard-title']],
+  ['08','Flood risk maps',['risk-title']],
 ].map(([number,title,ids])=>({number,title,sections:ids.map(id=>el(id).closest('section'))}));
 
 async function reportRasterPreview(source) {
@@ -2703,8 +2714,70 @@ async function reportRasterPreview(source) {
   } finally {worker.terminate();}
 }
 
+function initializeSharedMap() {
+  const readExtraOutputs = () => {
+    const outputs = [];
+    const group = number => mapGroups.find(item => item.number === number);
+    function add(number, title, source, options) {
+      outputs.push({key:number + '/extra/' + title, group:group(number), title, source, ...options});
+    }
+    function addFile(number, title, source, unit, read = () => source) {
+      add(number, title, source, {
+        async load() {
+          const {grid, rgba, min, max} = await reportRasterPreview(await read());
+          const canvas = document.createElement('canvas');
+          Object.assign(canvas, grid.dimensions);
+          canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), canvas.width, canvas.height), 0, 0);
+          return {view:{canvas,grid}, legend:rangeLegend(min,max,unit,'#e0f0f9','#1d5e83')};
+        },
+      });
+    }
+
+    for (const [kind, title, color] of [['river','Rivers','#1686b6'],['road','Major roads','#a65c00']]) {
+      const features = linearVectors?.features.filter(feature => feature.properties.kind === kind);
+      if (features?.length) add('03',title,linearVectors,{features, style:()=>({color,weight:3})});
+    }
+    const candidates = el('weakline-map');
+    if (candidates.exportFeatures?.length) {
+      add('06','Candidate weaklines',candidates.exportFeatures,{
+        features:candidates.exportFeatures, style:candidates.vectorStyle, select:candidates.selectFeature,
+        tooltip:feature=>'Candidate ' + feature.id + ' · ' + feature.properties.firstScreenedPeriodYears + ' years',
+        legend:candidates.nextElementSibling,
+      });
+    }
+    for (const link of el('weakline-exports').querySelectorAll('a[download]')) {
+      const url = link.href;
+      addFile('06',link.download.replace(/\.tif$/,''),url,'Depth (m)',async () => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('This comparison raster is unavailable.');
+        return response.blob();
+      });
+    }
+    const hazard = hazardPanel.getResult();
+    for (const item of hazardPanel.reportMaps()) {
+      const title = item.title === 'FOEN danger' ? 'FOEN champion danger' : item.title;
+      add('07',title,hazard,{load:item.render, revision:el('hazard-fill-dry').checked});
+    }
+    const riskRun = el('risk-maps').firstElementChild;
+    for (const item of riskPanel.reportMaps()) {
+      add('08',item.title,riskRun,{load:item.render, revision:el('risk-fill-patches').checked});
+    }
+
+    const {dem, trainedDepths, referenceDepths} = mlStackPanel.getFloodAnalysisInputs();
+    if (dem && !el('ee-preview').querySelector('canvas')) addFile('01','Local DEM',dem,'Elevation (m)');
+    for (const [period,source] of Object.entries(trainedDepths ?? {})) {
+      if (source) addFile('05','XGBoost flood depth · ' + period + ' years',source,'Flood depth (m)');
+    }
+    for (const [period,source] of Object.entries(referenceDepths ?? {})) {
+      if (source instanceof File) addFile('04','Local reference depth · ' + period + ' years',source,'Flood depth (m)');
+    }
+    return outputs;
+  };
+  createSharedMap({map, groups:mapGroups, readExtraOutputs, hasStudyArea:()=>Boolean(grid && selected)});
+}
+
 const studyReport=createStudyReport({
-  groups:reportGroups,
+  groups:mapGroups.slice(0,6),
   readBounds:()=>grid && selected ? {...selected} : null,
   getExtraOutputs:()=>{
     const maps=[];

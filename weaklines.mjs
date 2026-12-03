@@ -1,4 +1,4 @@
-import { showStudyArea, rangeLegend } from './raster-cards.mjs?v=tidy-panels';
+import { showStudyArea, rangeLegend } from './raster-cards.mjs?v=shared-map';
 // Runs in the aligned raster worker. Raster vertices use DEM grid coordinates.
 export function screenWeaklines({ width, height, dx, corridor, depthByPeriod, thresholdM, minimumM }) {
   const periods = Object.keys(depthByPeriod).map(Number).sort((a, b) => a - b);
@@ -231,7 +231,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
   const field = name => element('weakline-' + name);
   const periods = [30, 100, 300, 1000];
   const colors = { 30: '#a52935', 100: '#a65c00', 300: '#166879', 1000: '#61439a' };
-  let active = null, result = null, comparison = null, batchOutput = null, map = null, overlay = null;
+  let active = null, result = null, comparison = null, batchOutput = null;
   const selected = new Set();
   const urls = [];
 
@@ -306,8 +306,6 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     onClosureChange?.();
     selected.clear();
     clearComparison();
-    overlay?.remove();
-    overlay = null;
     field('results').hidden = true;
     delete field('map').exportFeatures;
     status('');
@@ -360,30 +358,15 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     else { status('Remove a candidate before selecting another.'); return; }
     field('candidate').value = String(id);
     clearComparison();
-    overlay?.setStyle(style);
+    field('map').dispatchEvent(new Event('study-vector-updated', {bubbles:true}));
     status('');
     refresh();
   }
-  function showMap(features, bounds) {
-    field('map').exportFeatures = features;
-    const L = window.L;
-    field('map').hidden = !L;
-    if (!L) return;
-    if (!map) {
-      map = L.map(field('map'), { scrollWheelZoom: false, preferCanvas: true });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-      }).addTo(map);
-    }
-    overlay = L.geoJSON(features, {
-      style,
-      onEachFeature(feature, layer) {
-        layer.bindTooltip('Candidate ' + feature.id + ' · ' + feature.properties.firstScreenedPeriodYears + ' years');
-        layer.on('click', () => toggle(feature.id));
-      },
-    }).addTo(map);
-    map.invalidateSize();
-    map.fitBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], { padding: [16, 16], maxZoom: 17 });
+  function showMap(features) {
+    const view = field('map');
+    view.exportFeatures = features;
+    view.vectorStyle = style;
+    view.selectFeature = feature => toggle(feature.id);
   }
   field('run').addEventListener('click', async () => {
     const { dem, reference, referenceSource, depths, method, predicted } = sourceInputs();
@@ -425,7 +408,7 @@ export function createWeaklinePanel({ element, readInputs, rasterWorker, callWor
     field('results').hidden = false;
 
     field('scenario').hidden = !features.length;
-    showMap(features, prepared.bounds);
+    showMap(features);
     refresh();
     status(features.length ? features.length.toLocaleString() + ' candidate weaklines found.'
       : 'No corridor edges met the depth and length thresholds on this grid.');

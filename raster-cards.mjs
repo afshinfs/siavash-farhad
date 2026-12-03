@@ -122,83 +122,27 @@ function rasterImage(canvas, grid, projection, [west, south, east, north], strip
   return image.toDataURL();
 }
 
-class StudyAreaMap extends HTMLElement {
-  connectedCallback() {
-    this.onLibrariesReady = () => {
-      if (this.inView) this.render();
-    };
-    window.addEventListener('study-map-libraries-ready', this.onLibrariesReady);
-    this.observer = new IntersectionObserver(([entry]) => {
-      this.inView = entry.isIntersecting;
-      if (this.inView) this.render();
-    });
-    this.observer.observe(this);
-  }
-
-  disconnectedCallback() {
-    this.observer.disconnect();
-    window.removeEventListener('study-map-libraries-ready', this.onLibrariesReady);
-    this.map?.remove();
-    this.map = null;
-    this.overlay = null;
-    this.riverLayer = null;
-    this.drawnRivers = null;
-    this.dirty = true;
-  }
-
-  render() {
-    const { grid, canvas } = this;
-    const { L, proj4 } = window;
-    if (!L || !proj4 || !this.clientWidth) return;
-    const { width, height } = grid.dimensions || grid;
-    const t = grid.affineTransform || grid.transform;
-    const epsg = Number((grid.crsCode || grid.crs).split(':').pop());
-    const utm = '+proj=utm +zone=' + (epsg % 100) + (epsg >= 32700 ? ' +south' : '') + ' +datum=WGS84 +units=m';
-    const projection = proj4(utm, 'EPSG:3857');
-    const x = t.translateX, y = t.translateY;
-    const right = x + width * t.scaleX, bottom = y + height * t.scaleY;
-    const outline = [[x, y], [right, y], [right, bottom], [x, bottom]].map(p => projection.forward(p));
-    const points = outline.map(([a, b]) => L.CRS.EPSG3857.unproject(L.point(a, b)));
-    const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
-    const extent = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    if (!extent.every(Number.isFinite)) return;
-
-    if (!this.map) {
-      this.map = L.map(this, { scrollWheelZoom: false });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxNativeZoom: 19, maxZoom: 22,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(this.map);
-      this.map.createPane('river-lines').style.zIndex = '450';
-      this.map.createPane('study-outline').style.zIndex = '460';
-      L.polygon(points, { pane: 'study-outline', color: '#243e4a', weight: 2, fill: false, interactive: false }).addTo(this.map);
-      this.map.fitBounds(L.latLngBounds(points), { padding: [20, 20], maxZoom: 19 });
-    }
-    this.map.invalidateSize({ pan: false });
-    if (this.rivers !== this.drawnRivers) {
-      this.riverLayer?.remove();
-      this.riverLayer = this.rivers?.length ? L.geoJSON(this.rivers, {
-        pane: 'river-lines', interactive: false,
-        style: { color: '#1686b6', weight: 3, opacity: 0.95 },
-      }).addTo(this.map) : null;
-      this.drawnRivers = this.rivers;
-    }
-    if (!canvas || !this.dirty) return;
-
-    const [west, south, east, north] = extent;
-    const bounds = L.latLngBounds([
-      L.CRS.EPSG3857.unproject(L.point(west, south)),
-      L.CRS.EPSG3857.unproject(L.point(east, north)),
-    ]);
-    const url = rasterImage(canvas, grid, projection, extent, this.stripeColor);
-    if (this.overlay) this.overlay.setUrl(url);
-    else this.overlay = L.imageOverlay(url, bounds, { opacity: 0.83, className: 'study-area-raster' }).addTo(this.map);
-    canvas.hidden = true;
-    this.dirty = false;
-  }
+export function createRasterOverlay({canvas, grid, stripeColor}, opacity) {
+  const { L, proj4 } = window;
+  const t = grid.affineTransform || grid.transform;
+  const epsg = Number((grid.crsCode || grid.crs).split(':').pop());
+  const utm = '+proj=utm +zone=' + (epsg % 100) + (epsg >= 32700 ? ' +south' : '') + ' +datum=WGS84 +units=m';
+  const projection = proj4(utm, 'EPSG:3857');
+  const x = t.translateX, y = t.translateY;
+  const right = x + canvas.width * t.scaleX, bottom = y + canvas.height * t.scaleY;
+  const corners = [[x, y], [right, y], [right, bottom], [x, bottom]].map(point => projection.forward(point));
+  const xs = corners.map(point => point[0]), ys = corners.map(point => point[1]);
+  const extent = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  if (!extent.every(Number.isFinite)) throw new Error('Invalid map extent.');
+  const [west, south, east, north] = extent;
+  const bounds = L.latLngBounds([
+    L.CRS.EPSG3857.unproject(L.point(west, south)),
+    L.CRS.EPSG3857.unproject(L.point(east, north)),
+  ]);
+  return L.imageOverlay(rasterImage(canvas, grid, projection, extent, stripeColor), bounds, {
+    opacity, className: 'study-area-raster',
+  });
 }
-
-customElements.define('study-area-map', StudyAreaMap);
 
 export function showStudyArea(parent, grid, canvas = parent.querySelector(':scope > canvas'), { rivers = null, stripeColor } = {}) {
   let view = parent.querySelector(':scope > study-area-map');
@@ -223,8 +167,8 @@ export function showStudyArea(parent, grid, canvas = parent.querySelector(':scop
   view.rivers = rivers;
   view.stripeColor = stripeColor;
   view.setAttribute('aria-label', canvas?.getAttribute('aria-label') || 'Study area');
-  view.dirty = true;
-  if (view.map) view.render();
+  view.revision = (view.revision || 0) + 1;
+  if (view.isConnected) view.dispatchEvent(new Event('study-raster-updated', {bubbles: true}));
 }
 
 export function appendRiverLegend(legend, rivers) {
