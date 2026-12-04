@@ -1,3 +1,4 @@
+import { originalText } from './locale.mjs';
 export function saveFile(blob, name) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -153,13 +154,13 @@ export function mapLegend(element) {
   if (!element) return [];
   const legend = element.matches('.range-legend') ? element : element.querySelector('.range-legend');
   if (legend) {
-    const ticks = [...legend.querySelectorAll('.range-ticks > span')].map(node => node.textContent.trim()).join(' / ');
-    const label = legend.firstChild.textContent.trim();
+    const ticks = [...legend.querySelectorAll('.range-ticks > span')].map(node => originalText(node).trim()).join(' / ');
+    const label = originalText(legend.firstChild).trim();
     const colors = legend.querySelector('.range-bar')?.style.background.match(/#[a-f\d]{6}|rgb\([^)]+\)/gi) ?? [];
     return [{label: [label,ticks].filter(Boolean).join(' · '), colors}];
   }
   return [...element.childNodes].flatMap(node => {
-    const label = node.textContent.trim();
+    const label = originalText(node).trim();
     if (!label) return [];
     const key = node.querySelector?.('i,.hazard-swatch');
     return [{label, colors: key ? [key.style.backgroundColor || (label === 'River' ? '#1686b6' : '#f8de70')] : [], striped: label === 'Residual'}];

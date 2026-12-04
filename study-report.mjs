@@ -1,4 +1,5 @@
-import { exportMapImage, exportLegend, mapLegend, paintLegendKey, legendLayout } from './map-export.mjs?v=legend-columns';
+import { originalText } from './locale.mjs';
+import { exportMapImage, exportLegend, mapLegend, paintLegendKey, legendLayout } from './map-export.mjs?v=locale';
 
 let pdfLibrary;
 function loadPDF() {
@@ -24,7 +25,7 @@ function collect(groups) {
       view.canvas?.width && available(view,section)
     ).map(view => ({
       section: number+' · '+title,
-      group: section.querySelector('h2')?.textContent,
+      group: section.querySelector('h2') ? originalText(section.querySelector('h2')) : '',
       title: view.canvas.getAttribute('aria-label'),
       image: bounds => exportMapImage(view,bounds),
       legend: () => exportLegend(view),

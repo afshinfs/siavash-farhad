@@ -1,7 +1,7 @@
-import { createSharedMap } from './shared-map.mjs';
+import { createSharedMap } from './shared-map.mjs?v=locale';
 import { setFileClearButton, reflectFileSource } from './file-selection.mjs';
-import { createStudyReport, weaklineOutput, rasterPreviewOutput } from './study-report.mjs?v=legend-columns';
-import { exportMapImage, mapLegend } from './map-export.mjs?v=legend-columns';
+import { createStudyReport, weaklineOutput, rasterPreviewOutput } from './study-report.mjs?v=locale';
+import { exportMapImage, mapLegend } from './map-export.mjs?v=locale';
 import { createRiskPanel } from './risk.mjs?v=shared-map';
 import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=shared-map';
 import { createHazardPanel } from './hazard.mjs?v=hybrid-closures';

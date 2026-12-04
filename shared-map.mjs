@@ -1,3 +1,4 @@
+import { cloneSourceLabels } from './locale.mjs';
 import { createRasterOverlay } from './raster-cards.mjs?v=shared-map';
 
 // Keep the source canvas available to the download and report tools.
@@ -70,7 +71,7 @@ export function createSharedMap({map, groups, readExtraOutputs, hasStudyArea}) {
       entry.layer = layer.addTo(map);
       if (data.features) entry.layer.setStyle({opacity:entry.opacity});
       else entry.layer.setOpacity(entry.opacity);
-      const legendCopy = legend?.cloneNode(true);
+      const legendCopy = legend && cloneSourceLabels(legend);
       if (legendCopy) {
         legendCopy.removeAttribute('id');
         for (const node of legendCopy.querySelectorAll('[id]')) node.removeAttribute('id');

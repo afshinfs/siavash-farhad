@@ -1,0 +1,35 @@
+#language-picker {
+  display: inline-flex;
+  direction: ltr;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #ccdcd2;
+  border-radius: 8px;
+}
+
+#language-picker button {
+  padding: 6px 9px;
+  color: #204d48;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+#language-picker button[aria-pressed="true"] {
+  background: #e5f0e9;
+  border-color: #b7cec4;
+}
+
+header .overview-nav { flex-wrap: wrap; }
+:root[dir="rtl"] .notice { border-left: 0; border-inline-start: 3px solid #b6cda4; }
+:root[dir="rtl"] :is(.context-help .help-body, .stack-table table, .stack-table caption) { text-align: start; }
+:root[dir="rtl"] :is(.brand, .brand span, .eyebrow, h1, h2) { letter-spacing: normal; }
+:root[dir="rtl"] :is(code, pre, .range-ticks, input[type="number"], input[type="date"], #ee-project, #ee-client) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+:root[dir="rtl"] :is(.leaflet-control-attribution, .leaflet-control-scale) { direction: ltr; }
+
+@media (max-width: 640px) {
+  header { flex-wrap: wrap; gap: 12px; }
+  header .overview-nav a { padding: 8px 10px; }
+}
