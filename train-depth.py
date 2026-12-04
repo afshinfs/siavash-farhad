@@ -20,7 +20,7 @@ from ml import (
 
 
 MODEL_OPTIONS = dict(objective="reg:squarederror", tree_method="hist", n_jobs=1, random_state=42)
-SEARCH_TRIALS = 30
+DEFAULT_TUNING_TRIALS = 30
 WET_DEPTH = np.float32(0.05)
 
 
@@ -55,7 +55,10 @@ def predict_depth(model, x):
     return predicted
 
 
-def train_depth_models(folder, predictors, targets, block_size, progress, *, fold_count=5, cv_mode="pixel"):
+def train_depth_models(folder, predictors, targets, block_size, progress, *,
+                       fold_count=5, cv_mode="pixel", tuning_trials=DEFAULT_TUNING_TRIALS):
+    if type(tuning_trials) is not int or tuning_trials < 1:
+        raise ValueError("Enter a positive whole number of tuning trials.")
     if cv_mode not in ("pixel", "block"):
         raise ValueError("Select pixel or spatial block cross-validation.")
     if not 2 <= fold_count <= 5 or (cv_mode == "pixel" and fold_count != 5):
@@ -100,13 +103,13 @@ def train_depth_models(folder, predictors, targets, block_size, progress, *, fol
         else:
             splits = list(KFold(n_splits=fold_count, shuffle=True, random_state=42).split(x_fit))
 
-        candidates = ParameterSampler(xgb_parameter_distributions(), SEARCH_TRIALS, random_state=42)
+        candidates = ParameterSampler(xgb_parameter_distributions(), tuning_trials, random_state=42)
         best_rmse = math.inf
         best_parameters = None
         best_predictions = None
         best_folds = None
         for trial, parameters in enumerate(candidates, 1):
-            progress(f"{period:,}-year model · tuning combination {trial} of {SEARCH_TRIALS}")
+            progress(f"{period:,}-year model · tuning combination {trial} of {tuning_trials}")
             oof = np.empty_like(y_fit)
             fold_scores = []
             for fold, (train, test) in enumerate(splits, 1):
@@ -160,7 +163,7 @@ def train_depth_models(folder, predictors, targets, block_size, progress, *, fol
         "predictorOrder": names, "modelParameters": MODEL_OPTIONS,
         "predictorPruning": {**pruning, "referencePeriod": 30, "absoluteCorrelationThreshold": 0.95,
                              "rankingSampleCap": pruning_options.perm_cap},
-        "hyperparameterSearch": {"trials": SEARCH_TRIALS, "selection": "Lowest mean fold RMSE"},
+        "hyperparameterSearch": {"trials": tuning_trials, "selection": "Lowest mean fold RMSE"},
         "crossValidation": {"folds": fold_count, "blockSizeCells": block_size if cv_mode == "block" else None,
                             "method": "GroupKFold" if cv_mode == "block" else "Shuffled KFold",
                             "metrics": "Pooled tuning-fold predictions against GloFAS-derived targets. Predictor selection uses the full 30-year target and the folds also select hyperparameters."},

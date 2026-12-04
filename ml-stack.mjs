@@ -136,6 +136,7 @@ export function createMLStackPanel({ element, readSession, rasterWorker, callWor
     const folds = occupied === null ? null : spatial ? Math.min(5, occupied) : 5;
     const minimum = spatial ? 2 : 5;
     field('cv-mode').disabled = Boolean(current);
+    field('tuning-trials').disabled = Boolean(current);
     field('train').disabled = Boolean(current) || occupied === null || occupied < minimum;
     let requirement = 'Pass the raster-stack check before training.';
     if (occupied !== null) {
@@ -283,6 +284,9 @@ export function createMLStackPanel({ element, readSession, rasterWorker, callWor
 
   async function train() {
     if (field('train').disabled || !checkedInputs) return;
+    const trialsInput = field('tuning-trials');
+    if (!trialsInput.reportValidity()) return;
+    const tuningTrials = trialsInput.valueAsNumber;
     clearTraining();
     const { dem, entries } = checkedInputs;
     const cvMode = field('cv-mode').value;
@@ -292,7 +296,7 @@ export function createMLStackPanel({ element, readSession, rasterWorker, callWor
     refresh();
     trainingMessage('Preparing the checked raster inputs…');
     try {
-      const worker = new Worker(new URL('./depth-training-worker.js?v=automatic-folds', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('./depth-training-worker.js?v=tuning-trials', import.meta.url), { type: 'module' });
       job.worker = worker;
       function finish(error, result) {
         if (current !== job) return;
@@ -311,7 +315,7 @@ export function createMLStackPanel({ element, readSession, rasterWorker, callWor
       worker.onerror = () => finish('The training worker could not load. Check your connection and try again.');
       worker.postMessage({
         dem, entries,
-        config: { blockSize, foldCount, cvMode, predictors: Object.keys(predictors),
+        config: { blockSize, foldCount, cvMode, tuningTrials, predictors: Object.keys(predictors),
           targets: Object.entries(depths).map(([name, period]) => ({name, period})) },
       });
     } catch (error) {

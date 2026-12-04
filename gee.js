@@ -5,7 +5,7 @@ import { exportMapImage, mapLegend } from './map-export.mjs?v=legend-columns';
 import { createRiskPanel } from './risk.mjs?v=shared-map';
 import { showStudyArea, appendRasterCard, rangeLegend } from './raster-cards.mjs?v=shared-map';
 import { createHazardPanel } from './hazard.mjs?v=hybrid-closures';
-import { createMLStackPanel } from './ml-stack.mjs?v=session-controls';
+import { createMLStackPanel } from './ml-stack.mjs?v=tuning-trials';
 import { createWeaklinePanel, screenWeaklines, compareWeaklineClosure } from './weaklines.mjs?v=hybrid-closures';
 import { createFloodDepthPanel } from './flood-depth.mjs?v=shared-map';
 
