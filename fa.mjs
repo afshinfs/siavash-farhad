@@ -359,7 +359,7 @@ export default {
   "Aqqala example": "نمونهٔ آق‌قلا",
   "Layers": "لایه‌ها",
   "© 2026 Afshin Fouladi · All rights reserved.": "© ۲۰۲۶ افشین فولادی · همهٔ حقوق محفوظ است.",
-  "WebGIS v2.3.0 · Pyodide 314.0.8 · no processing server": "وب‌جی‌آی‌اس نسخهٔ 2.3.0 · Pyodide 314.0.8 · پردازش در مرورگر",
+  "WebGIS v2.4.0 · Pyodide 314.0.8 · no processing server": "وب‌جی‌آی‌اس نسخهٔ 2.4.0 · Pyodide 314.0.8 · پردازش در مرورگر",
   "Site": "ناوبری وب‌سایت",
   "Illustrative flood hazard map with a narrow high-hazard corridor and lower hazard classes farther from the river": "نقشهٔ نمونه با حریم باریک پرمخاطره و رده‌های پایین‌تر مخاطره دورتر از رودخانه",
   "SIAVASH article DOI 10.1016/j.rineng.2026.113357": "شناسهٔ مقالهٔ سیاوش 10.1016/j.rineng.2026.113357",
