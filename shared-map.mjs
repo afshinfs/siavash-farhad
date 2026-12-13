@@ -29,6 +29,26 @@ export function createSharedMap({map, groups, readExtraOutputs, hasStudyArea}) {
   const entries = new Map();
   let currentStep, automaticKey, pending, initialFit = false, displayedKeys = '';
 
+  const shortcut = document.getElementById('view-result');
+  let resultKey;
+  shortcut?.addEventListener('click', () => {
+    const entry = entries.get(resultKey);
+    if (!entry || entry.data.group.number !== currentStep) return;
+    if (!entry.visible) {
+      entry.explicit = true;
+      update(entry);
+    }
+    entry.layer?.bringToFront();
+    const container = map.getContainer();
+    container.focus({preventScroll:true});
+    container.scrollIntoView({block:'center'});
+    map.invalidateSize({pan:false});
+    const layer = entry.layer;
+    if (layer?.getBounds && !map.getBounds().intersects(layer.getBounds())) {
+      map.fitBounds(layer.getBounds(), {padding:[24,24], maxZoom:19});
+    }
+  });
+
   function hide(entry) {
     entry.loading = null;
     entry.layer?.remove();
@@ -146,6 +166,15 @@ export function createSharedMap({map, groups, readExtraOutputs, hasStudyArea}) {
     automaticKey = ordered.find(item => item.group.number === currentStep &&
       item.title === nextAutomatic?.title)?.key ?? ordered.find(item => item.group.number === currentStep)?.key;
     if (currentStep === '09' && outputs.has(previousAutomatic)) automaticKey = previousAutomatic;
+    // Track fresh outputs separately from automatic layer visibility and manual selections.
+    const fresh = ordered.find(item => {
+      if (item.group.number !== currentStep) return false;
+      const previous = entries.get(item.key)?.data;
+      return !previous || previous.source !== item.source || previous.revision !== item.revision;
+    });
+    if (fresh) resultKey = fresh.key;
+    if (outputs.get(resultKey)?.group.number !== currentStep) resultKey = automaticKey;
+    if (shortcut) shortcut.hidden = !resultKey || outputs.get(resultKey)?.group.number !== currentStep;
     for (const [key,entry] of entries) {
       if (!outputs.has(key)) {
         hide(entry);
