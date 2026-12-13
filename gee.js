@@ -1,4 +1,4 @@
-import { createSharedMap } from './shared-map.mjs?v=locale';
+import { createSharedMap } from './shared-map.mjs?v=2.6.0';
 import { setFileClearButton, reflectFileSource } from './file-selection.mjs';
 import { createStudyReport, weaklineOutput, rasterPreviewOutput } from './study-report.mjs?v=locale';
 import { exportMapImage, mapLegend } from './map-export.mjs?v=locale';
@@ -165,6 +165,8 @@ function refresh() {
   queueMicrotask(() => { refreshSatellite(); exposurePanel.refresh(); floodDepthPanel.refresh(); });
   el('ee-connect').disabled=busy||pendingAuth;el('ee-disconnect').disabled=!token&&!busy&&!pendingAuth&&!el('ee-remember').checked&&
     !el('ee-project').value&&!el('ee-client').value;
+  el('ee-fetch').toggleAttribute('data-area', Boolean(grid && !drawing));
+  el('ee-fetch').toggleAttribute('data-connected', connected);
   el('ee-fetch').disabled=!connected||!grid||busy||drawing;el('ee-cancel').disabled=!busy;
   for(const id of ['ee-client','ee-project','west','south','east','north','ee-apply','ee-preset','ee-aqqala','ee-draw']) el(id).disabled=busy;
 }
