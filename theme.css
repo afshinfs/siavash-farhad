@@ -1,0 +1,173 @@
+/* Shared visual treatment for the overview and analysis workspace. */
+:root {
+  --ink: #102f39;
+  --ocean: #103c47;
+  --teal: #006e65;
+  --mint: #9be6ca;
+  --line: #d3e1e1;
+  --muted: #48646c;
+  --paper: #f4f8f8;
+  --shadow: 0 5px 18px #123f4809;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--teal);
+}
+
+header, main, footer {
+  width: min(1240px, 94%);
+  padding-inline: 0;
+}
+header, footer { border-color: var(--line); }
+header { padding-block: 22px; }
+.brand { font-size: 1.25rem; letter-spacing: .025em; }
+.brand span { color: var(--teal); letter-spacing: .23em; font-size: .65rem; }
+header .overview-nav { gap: 8px; }
+header .overview-nav a { font-weight: 600; }
+header .overview-nav a[aria-current="page"] {
+  background: var(--ocean);
+  border-color: var(--ocean);
+  color: white;
+}
+#language-picker { background: white; border-color: var(--line); }
+#language-picker button[aria-pressed="true"] {
+  background: #d6f2ea;
+  color: #064f49;
+  border-color: transparent;
+}
+footer { color: var(--muted); font-size: .75rem; line-height: 1.6; }
+
+/* Keep the original hazard illustration and all analytical colours intact. */
+.overview { color: var(--ink); padding-block: 28px 44px; }
+.overview-hero {
+  background: radial-gradient(ellipse at 85% 90%, #14645f, transparent 60%), var(--ocean);
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(28px, 4.5vw, 64px);
+  border: 0;
+  border-radius: 20px;
+}
+.overview h1 {
+  color: white;
+  font-size: clamp(2.25rem, 4.35vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1.09;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+.overview p { color: var(--muted); }
+.overview-copy > p { color: #d6e8eb; line-height: 1.7; }
+.overview a.overview-primary {
+  background: var(--mint);
+  border: 0;
+  color: #083f3b;
+  padding: 14px 22px;
+  font-size: .95rem;
+}
+.overview a.overview-primary:hover { background: #c6f6e4; }
+.overview-actions a::after { content: "→"; margin-inline-start: 16px; }
+[dir="rtl"] .overview-actions a::after { content: "←"; }
+[dir="rtl"] .overview h1 { max-width: none; line-height: 1.45; }
+.overview-map {
+  border: 5px solid #ffffff38;
+  background: transparent;
+  box-shadow: 0 14px 36px #03293152;
+}
+.overview-map img { border-radius: 11px; }
+.overview-block { margin-top: clamp(32px, 4vw, 54px); }
+.overview h2 { font-size: clamp(1.45rem, 2.45vw, 2rem); }
+.overview-grid, .overview-publications { gap: 18px; margin-top: 22px; }
+.overview-grid article, .overview-publications li {
+  background: white;
+  border-color: var(--line);
+  padding: clamp(18px, 2vw, 28px);
+  box-shadow: var(--shadow);
+}
+.overview-grid article { border-block-start: 4px solid var(--teal); }
+.overview-grid article:nth-child(2) { border-block-start-color: #307aa0; }
+.overview-grid article:nth-child(3) { border-block-start-color: #c0833c; }
+.overview-notes { gap: 24px; border-color: var(--line); }
+.overview strong { color: var(--ink); }
+.overview-publications a { color: var(--teal); text-underline-offset: 3px; }
+
+/* Workflow navigation, forms and layers */
+.workflow-layout { margin-block: 24px; gap: 20px; }
+.workflow-tabs, .workflow-content > .panel, #shared-layers {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.workflow-tabs a { line-height: 1.45; font-size: .875rem; color: var(--muted); }
+.workflow-tabs a span {
+  background: #edf4f4;
+  color: var(--ocean);
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
+  font-size: .78rem;
+}
+.workflow-tabs a:hover { background: #e8f4f2; }
+.workflow-tabs a[aria-current="page"] { background: var(--ocean); }
+.workflow-tabs a[aria-current="page"] span { background: var(--mint); color: var(--ocean); }
+.panel-heading h2 { color: var(--ink); font-size: clamp(1.25rem, 2vw, 1.6rem); }
+.workflow-content .panel-heading .eyebrow { color: var(--teal); font-size: .72rem; }
+.workflow-content label, .shared-layer label { font-size: .825rem; color: #314f59; }
+.workflow-content .ee-help, #checks .result { color: var(--muted); font-size: .825rem; }
+.workflow-content :is(input, select) { max-width: 100%; min-width: 0; }
+.workflow-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select),
+#risk-panel select {
+  border: 1px solid #aac1c5;
+  background-color: white;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: .875rem;
+}
+.workflow-content .actions > button:not(.secondary) {
+  background-color: var(--teal);
+  border-color: var(--teal);
+}
+.workflow-content button:enabled:hover { filter: brightness(.93); }
+.workflow-content :is(input, select, button, summary, a):focus-visible,
+header :focus-visible, .step-pager a:focus-visible {
+  outline: 3px solid #3685ba;
+  outline-offset: 3px;
+}
+.notice { background: #eef7f6; color: var(--muted); border-inline-start: 3px solid var(--teal); }
+.dataset-group, .raster-card { background: var(--paper); border-color: var(--line); }
+.stack-table th { background: #e9f1f3; color: var(--ink); }
+.stack-table tbody tr:hover { background: #f0faf8; }
+.step-pager a { color: var(--ocean); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.step-pager a:hover { text-decoration: underline; }
+#step-next { background: var(--ocean); color: white; border-color: var(--ocean); }
+.shared-map-layout #ee-map { border-radius: 14px; border-color: #b6cdd0; }
+#shared-layers > summary { color: var(--ink); font-size: .95rem; }
+#shared-layer-list legend { color: var(--teal); font-size: .78rem; }
+.shared-layer { padding-block: 8px; }
+
+@media (min-width: 981px) {
+  .workflow-layout { grid-template-columns: 240px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .overview-hero { grid-template-columns: minmax(0, 1fr); padding: 24px; }
+  .overview h1 { font-size: clamp(1.95rem, 8vw, 2.65rem); }
+  .overview-copy > p { margin-block: 16px 20px; font-size: .95rem; }
+  .overview { padding-top: 16px; }
+  .overview-grid, .overview-notes { gap: 14px; }
+  .workflow-content > .panel { padding: 16px; }
+  .workflow-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select),
+  #risk-panel select { font-size: 1rem; }
+  .workflow-tabs a { min-height: 44px; font-size: .8rem; gap: 6px; }
+  .workflow-content :is(button, a, label), .step-pager a { overflow-wrap: anywhere; }
+  .workflow-content button { max-width: 100%; }
+  .ee-fields, .ee-bounds, .ee-layout { min-width: 0; }
+}
+@media (max-width: 640px) {
+  header { padding-block: 16px; }
+  header .overview-nav { width: 100%; gap: 4px; }
+  #language-picker { margin-inline-start: auto; }
+  .workflow-layout { margin-block: 16px; }
+  .workflow-tabs { padding: 6px; gap: 4px; }
+  .workflow-tabs a { overflow-wrap: anywhere; }
+  .workflow-content .ee-fields { grid-template-columns: minmax(0, 1fr); }
+  .ee-bounds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
