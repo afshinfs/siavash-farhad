@@ -32,6 +32,7 @@ export default {
   "SIAVASH & FARHAD": "سیاوش و فرهاد",
   "FLOOD HAZARD & RISK": "مخاطره و ریسک سیلاب",
   "Overview": "معرفی",
+  "WebGIS": "وب‌جی‌آی‌اس",
   "Open WebGIS": "ورود به وب‌جی‌آی‌اس",
   "Map flood hazard and risk in your browser": "نقشه‌سازی مخاطره و ریسک سیلاب در مرورگر",
   "SIAVASH & FARHAD is a research WebGIS for flood screening in data-scarce regions. Define a study area, compare flood scenarios, and export hazard and risk maps for further analysis.": "سیاوش و فرهاد یک سامانهٔ پژوهشی برای غربالگری سیلاب در مناطق کم‌داده است. محدودهٔ مطالعه را تعیین کنید، سناریوهای سیلاب را مقایسه کنید و نقشه‌های مخاطره و ریسک را برای تحلیل بیشتر خروجی بگیرید.",
