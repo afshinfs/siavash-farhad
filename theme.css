@@ -171,3 +171,87 @@ header :focus-visible, .step-pager a:focus-visible {
   .workflow-content .ee-fields { grid-template-columns: minmax(0, 1fr); }
   .ee-bounds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The colour theme applies to the interface. Map colours and tiles are shared by both themes. */
+#theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-color: var(--line);
+  background: var(--surface, white);
+  color: var(--ink);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+#theme-toggle[hidden] { display: none; }
+#theme-toggle span { padding: 0; }
+#theme-toggle span::before { content: "☾"; }
+[data-theme="dark"] #theme-toggle span::before { content: "☀"; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e4eef1;
+  --ocean: #194851;
+  --teal: #8ee1cc;
+  --mint: #9be6ca;
+  --line: #3a535d;
+  --muted: #b7ccd3;
+  --paper: #101b22;
+  --surface: #192930;
+  --raised: #22363e;
+  --shadow: none;
+}
+
+[data-theme="dark"] :is(.overview-grid article, .overview-publications li, .workflow-tabs,
+.workflow-content > .panel, #shared-layers, #language-picker, .secondary, .raster-card,
+.dataset-group, .hazard-maps figure, .context-help .help-body, .step-pager a) {
+  background-color: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-theme="dark"] :is(.workflow-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select),
+.workflow-toolbar .step-menu select, #risk-panel select) {
+  background-color: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-theme="dark"] :is(.overview-nav a:not([aria-current]):hover, .workflow-tabs a:hover:not([aria-current]),
+.workflow-tabs a span, .stack-table th, .stack-table tbody tr:hover, .ee-message,
+.ee-setup code, .notice, #status, #ee-state, #checks .symbol, .context-help > summary) {
+  background-color: var(--raised);
+  color: var(--ink);
+}
+
+[data-theme="dark"] :is(.workflow-content label, .workflow-toolbar label, .shared-layer label,
+.ee-setup ol, .stats small, .map-legend, .range-legend, pre, .overview-map figcaption) {
+  color: var(--muted);
+}
+
+[data-theme="dark"] :is(a, #language-picker button, #shared-layer-list legend,
+#study-report-outputs legend, .dataset-group legend) { color: var(--teal); }
+
+[data-theme="dark"] :is(.workflow-tabs a[aria-current="page"], .overview-nav a[aria-current="page"], #step-next) {
+  background-color: var(--ocean);
+  border-color: var(--line);
+  color: white;
+}
+[data-theme="dark"] :is(.workflow-tabs a[aria-current] span, #language-picker button[aria-pressed="true"]) {
+  background-color: var(--mint);
+  color: #103c47;
+}
+[data-theme="dark"] .workflow-content .actions > button:not(.secondary) {
+  background-color: #255e54;
+  border-color: #548577;
+}
+[data-theme="dark"] .step-hint { background-color: #20364a; color: #c4e3ff; }
+[data-theme="dark"] .step-hint.is-ready { background-color: #193e36; color: #adf1d8; }
+[data-theme="dark"] .ee-message.error { background-color: #49292b; color: #ffc2b7; }
+[data-theme="dark"] :is(details, .stats, .layer-region, #checks li, .shared-layer, .stack-table td) {
+  border-color: var(--line);
+}
+[data-theme="dark"] .overview a.overview-primary { color: #083f3b; }
+[data-theme="dark"] #ee-map .leaflet-control a { color: #176353; }
