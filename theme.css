@@ -253,5 +253,11 @@ header :focus-visible, .step-pager a:focus-visible {
 [data-theme="dark"] :is(details, .stats, .layer-region, #checks li, .shared-layer, .stack-table td) {
   border-color: var(--line);
 }
-[data-theme="dark"] .overview a.overview-primary { color: #083f3b; }
+[data-theme="dark"] .overview a.overview-primary {
+  background: #286558;
+  color: #f0fff9;
+}
+[data-theme="dark"] .overview a.overview-primary:hover {
+  background: #34776a;
+}
 [data-theme="dark"] #ee-map .leaflet-control a { color: #176353; }
