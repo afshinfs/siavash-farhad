@@ -168,8 +168,21 @@ header .overview-nav a:not([aria-current]):hover{background:#eef4ef;text-decorat
   .workflow-toolbar .step-menu { font-size: 1rem; }
 }
 </style>
+<style>
+header .webgis-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.webgis-brand img {
+  width: clamp(42px, 7vw, 60px);
+  height: auto;
+  flex: none;
+  border-radius: 6px;
+}
+</style>
 </head>
-<body><header><a href="./" target="_blank" rel="noopener" class="brand">SIAVASH &amp; FARHAD<span>FLOOD HAZARD &amp; RISK</span></a><nav class="overview-nav" aria-label="Site"><a id="overview-link" href="./" target="_blank" rel="noopener">Overview</a><a id="webgis-link" class="overview-primary" aria-current="page" href="#engine-panel">WebGIS</a><div id="language-picker" role="group" aria-label="Website language" data-keep-language><button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="true">EN</button><button type="button" lang="fa" data-language="fa" aria-label="فارسی" aria-pressed="false">FA</button></div></nav></header>
+<body><header><a href="./" target="_blank" rel="noopener" class="brand webgis-brand"><img src="hazard-overview.png" width="800" height="536" alt=""><div>SIAVASH &amp; FARHAD<span>FLOOD HAZARD &amp; RISK</span></div></a><nav class="overview-nav" aria-label="Site"><a id="overview-link" href="./" target="_blank" rel="noopener">Overview</a><a id="webgis-link" class="overview-primary" aria-current="page" href="#engine-panel">WebGIS</a><div id="language-picker" role="group" aria-label="Website language" data-keep-language><button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="true">EN</button><button type="button" lang="fa" data-language="fa" aria-label="فارسی" aria-pressed="false">FA</button></div></nav></header>
 <main>
 <div class="workflow-layout">
 
